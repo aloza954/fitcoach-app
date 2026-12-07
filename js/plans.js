@@ -107,6 +107,7 @@ function normalizeRutina(r, errors, warnings) {
           rir: str(e.rir),
           tempo: str(e.tempo),
           notas: str(e.notas),
+          tecnica: str(e.tecnica),
           superserie: str(e.superserie),
         };
       }),

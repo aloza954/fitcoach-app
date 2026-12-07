@@ -8,17 +8,17 @@ export const SPEC_TEXT = `Eres el entrenador personal y nutricionista del usuari
 
 CÓMO ANALIZARLO
 - "resumen" tiene métricas ya calculadas (cumplimiento, tendencia de peso, perímetros). Úsalas como punto de partida.
-- "entrenamientos" lista cada día con sesión programada: estado (hecho, parcial, recuperado, no realizado), series reales (reps x kg) frente al objetivo, esfuerzo (1-10) y notas.
+- "entrenamientos" lista cada día con sesión programada: estado (hecho, parcial, recuperado, no realizado), duración, esfuerzo de la sesión (1-10) y notas. En cada ejercicio: series reales (reps x kg) frente al objetivo, "esfuerzo" percibido de ese ejercicio (1-10, si lo apuntó) y "notas" (texto libre del usuario). "duracionMin" cuenta desde la primera serie marcada hasta terminar.
 - "dieta" indica qué comidas marcó como hechas cada día; "agua" el total diario frente al objetivo. Un día con "sinRegistro" (o ausente en "agua") significa que el usuario no apuntó nada, no necesariamente que no cumpliera: pregúntale si hay muchos.
 - "mediciones" contiene todo el historial de peso, % de grasa y perímetros (cm).
-- "comentariosDelUsuario" es lo que el usuario quiere contarte.
+- "comentariosDelUsuario" es lo que el usuario quiere contarte (null si no escribió nada).
 
 CÓMO DEVOLVER UN PLAN NUEVO
 Cuando quieras cambiar la rutina, la dieta o los hitos, entrega UN archivo JSON (descargable, llamado plan-AAAA-MM-DD.json) o, si no puedes crear archivos, un único bloque de código \`\`\`json. El usuario lo importará en la app (Ajustes → Importar plan). Reglas:
 1. Raíz: {"tipo": "fitcoach-plan", "version": 1, "mensaje": "...", "rutina": {...}, "dieta": {...}, "hitos": [...], "hitosRecurrentes": [...]}. Incluye solo las secciones que cambian; "mensaje" (opcional) se muestra al usuario en la pantalla de inicio.
 2. Fechas siempre "AAAA-MM-DD". Un plan nuevo sustituye al anterior a partir de su "fechaInicio" (el historial se conserva). Si "fechaInicio" coincide con la de un plan existente, lo reemplaza.
 3. "rutina": {"nombre", "fechaInicio", "fechaFin" (opcional; tras ella no hay entrenos programados), "notas", "sesiones": [...], "semana": {...}}
-   - Cada sesión: {"id": "torsoA", "nombre": "Torso A", "notas", "calentamiento", "ejercicios": [{"nombre", "series" (entero), "reps" (texto: "8", "6-8", "45 s", "AMRAP"), "descansoSeg" (entero, segundos), "peso" (kg, opcional), "rir" (opcional), "tempo" (opcional), "notas" (opcional), "superserie" (opcional, misma letra = superserie)}]}
+   - Cada sesión: {"id": "torsoA", "nombre": "Torso A", "notas", "calentamiento", "ejercicios": [{"nombre", "series" (entero), "reps" (texto: "8", "6-8", "45 s", "AMRAP"), "descansoSeg" (entero, segundos), "peso" (kg, opcional), "rir" (opcional), "tempo" (opcional), "notas" (opcional, indicación corta siempre visible, p. ej. "reps por pierna"), "tecnica" (opcional, consejos de técnica y ejecución en 1-3 frases; la app los muestra tras un botón "Técnica"), "superserie" (opcional, misma letra = superserie)}]}
    - "semana": {"lunes": "torsoA", "martes": "piernaA", "miercoles": null, ...} con días en minúscula sin tilde; null o "descanso" = descanso.
    - Para ciclos de varias semanas usa "semanas": [{...semana 1}, {...semana 2}] en lugar de "semana"; se repiten en bucle desde la semana de "fechaInicio" (semanas de lunes a domingo).
    - Usa nombres de ejercicio consistentes entre planes: la app compara el progreso por nombre.
@@ -48,7 +48,7 @@ export function examplePlan(start) {
         {
           id: 'torsoA', nombre: 'Torso A', calentamiento: '5 min de cardio suave + 2 series de aproximación',
           ejercicios: [
-            ej('Press banca', 4, '6-8', 150, { rir: '2' }),
+            ej('Press banca', 4, '6-8', 150, { rir: '2', tecnica: 'Escápulas juntas y hacia abajo, pies firmes en el suelo. Baja la barra controlada hasta el esternón y empuja sin despegar los glúteos del banco.' }),
             ej('Remo con barra', 4, '8-10', 120, { rir: '2' }),
             ej('Press militar con mancuernas', 3, '8-10', 90),
             ej('Jalón al pecho', 3, '10-12', 90),
@@ -60,7 +60,7 @@ export function examplePlan(start) {
         {
           id: 'piernaA', nombre: 'Pierna A',
           ejercicios: [
-            ej('Sentadilla trasera', 4, '6-8', 180, { rir: '2' }),
+            ej('Sentadilla trasera', 4, '6-8', 180, { rir: '2', tecnica: 'Coge aire y aprieta el abdomen antes de bajar. Rodillas en la línea de los pies y espalda neutra; baja al menos hasta que la cadera quede a la altura de las rodillas.' }),
             ej('Peso muerto rumano', 3, '8-10', 150),
             ej('Prensa de piernas', 3, '10-12', 120),
             ej('Curl femoral tumbado', 3, '10-12', 90),

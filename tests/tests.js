@@ -77,6 +77,18 @@ await test('validación: sesiones referidas por nombre y "descanso" en rutina', 
   eq(r.rutina.semanas[0].martes, null);
   eq(r.rutina.semanas[0].jueves, 'tA');
 });
+await test('validación: conserva "tecnica" y "notas" de cada ejercicio', () => {
+  const r = P.validatePlan({ tipo: 'fitcoach-plan', rutina: { fechaInicio: '2026-12-07', sesiones: [{ id: 'a', ejercicios: [
+    { nombre: 'Press', series: 3, notas: 'reps por brazo', tecnica: '  Codos a 45°.  ' },
+    { nombre: 'Remo', series: 3 },
+  ] }], semana: { lunes: 'a' } } });
+  eq(r.errors, []);
+  const [press, remo] = r.rutina.sesiones.a.ejercicios;
+  eq(press.tecnica, 'Codos a 45°.');
+  eq(press.notas, 'reps por brazo');
+  eq(remo.tecnica, '', 'sin técnica queda vacío (no se muestra el botón)');
+  ok(P.validatePlan(examplePlan('2026-11-23')).rutina.sesiones.torsoA.ejercicios[0].tecnica, 'el plan de ejemplo trae técnica');
+});
 await test('validación: dieta con un solo tipo de día no necesita "semana"', () => {
   const r = P.validatePlan({ tipo: 'fitcoach-plan', dieta: { fechaInicio: '2026-11-30', tiposDia: [{ id: 'u', comidas: [{ nombre: 'D', alimentos: ['Café'] }] }] } });
   eq(r.errors, []);

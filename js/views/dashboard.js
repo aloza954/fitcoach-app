@@ -3,11 +3,11 @@ import {
   S, sessionOn, trainingStatus, pendingRecoveries, rutinaOn, currentOrNextRutina, dietOn, dietAdherence,
   series, trainingAdherence, streak, hitosBetween, logsScheduledFor,
 } from '../store.js';
-import { html, icon, bar, fmtNum, fmtSigned } from '../ui.js';
+import { html, icon, bar, fmtNum, fmtSigned, openSheet } from '../ui.js';
 import { today, addDays, startOfWeek, WEEKDAY_SHORT, fmtLong, relative, diffDays } from '../dates.js';
 import { sparkline } from '../charts.js';
 import {
-  statusChip, waterCard, bindWater, openDaySheet, hitoRow, openMeasurementSheet, openPhotoSheet,
+  statusChip, waterCard, bindWater, openDaySheet, hitoRow, openMeasurementSheet, openPhotoSheet, exerciseList,
 } from '../widgets.js';
 
 function greeting() {
@@ -76,9 +76,24 @@ function todayCard(t) {
     <div class="row gap mt">
       ${log ? html`<a class="btn solid grow" href="#/sesion?id=${log.id}">${icon('check', 18)} Ver registro</a>`
         : html`<a class="btn solid grow" href="#/sesion?prog=${t}">${icon('play', 18)} ${drafting ? 'Continuar' : 'Empezar'}</a>`}
-      <a class="btn" href="#/entreno">Ver rutina</a>
+      <button class="btn" data-see-exs>${icon('dumbbell', 18)} Ver ejercicios</button>
     </div>
   </div>`;
+}
+
+/** Ejercicios de hoy en modo consulta (p. ej. para preparar la bolsa): no empieza el entreno ni el cronómetro. */
+function openExercisesSheet(t, ctx) {
+  const ses = sessionOn(t)?.session;
+  if (!ses) return;
+  openSheet({
+    title: ses.nombre,
+    body: html`<p class="small muted">Solo consulta: el entreno no empieza hasta que pulses «Empezar».</p>
+      ${exerciseList(ses)}
+      <button class="btn block mt" data-full>Ver rutina completa</button>`,
+    onMount(el, close) {
+      el.querySelector('[data-full]').onclick = () => { close().then(() => ctx.go('entreno')); };
+    },
+  });
 }
 
 function weekStrip(t) {
@@ -167,6 +182,8 @@ export default {
     `);
     bindWater(el, ctx.refresh);
     el.querySelectorAll('[data-day]').forEach((b) => { b.onclick = () => openDaySheet(b.dataset.day, ctx); });
+    const seeExs = el.querySelector('[data-see-exs]');
+    if (seeExs) seeExs.onclick = () => openExercisesSheet(t, ctx);
     el.querySelectorAll('[data-hito-act]').forEach((b) => {
       b.onclick = () => {
         const tipo = b.dataset.hitoAct;

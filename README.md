@@ -12,9 +12,9 @@ PWA (app web instalable) para Android que sirve para seguir un objetivo de compo
 
 | Pantalla | Contenido |
 |---|---|
-| **Inicio** | Entreno de hoy, avisos (entrenos por recuperar, nota del entrenador, fin de rutina, export pendiente), hitos de hoy, agua con botones rápidos, dieta del día, semana actual, resumen de progreso y próximos hitos. |
+| **Inicio** | Entreno de hoy (con «Ver ejercicios» para consultarlo sin empezarlo), avisos (entrenos por recuperar, nota del entrenador, fin de rutina, export pendiente), hitos de hoy, agua con botones rápidos, dieta del día, semana actual, resumen de progreso y próximos hitos. |
 | **Entreno** | Semana actual con estados, entrenos por recuperar, sesiones de la rutina y historial. |
-| **Sesión** (`#/sesion`) | Registro serie a serie (reps × kg), última marca de cada ejercicio, temporizador de descanso con vibración y sonido, superseries, pantalla siempre encendida, borrador que sobrevive a cerrar la app, récords personales. Permite registrar un entreno en otro día (recuperar) o hacer uno extra. |
+| **Sesión** (`#/sesion`) | Registro serie a serie (reps × kg), esfuerzo (1-10) y nota por ejercicio, consejos de técnica del entrenador (botón «Técnica»), última marca de cada ejercicio, temporizador de descanso con vibración y sonido, superseries, pantalla siempre encendida, borrador que sobrevive a cerrar la app, récords personales. La duración cuenta desde la primera serie marcada (abrir la sesión para consultarla no cuenta ni deja un entreno a medias). Permite registrar un entreno en otro día (recuperar) o hacer uno extra. |
 | **Calendario** | Mes con entrenos en verde (hecho), ámbar (parcial), rojo (no realizado), ↻ (recuperado otro día) e hitos (fotos, pesaje, perímetros, inicio/fin, revisión). Al tocar un día: detalle, registrar, marcar como no realizado con motivo, añadir o borrar hitos. |
 | **Dieta** | Menú del día (hoy por defecto, navegable a días pasados y futuros), macros, comidas marcables, agua y notas del día. |
 | **Compra** | Lista semanal sumada a partir de la dieta, agrupada por categoría, con casillas, productos extra y opción de compartir. |
@@ -75,11 +75,11 @@ Abre `http://localhost:8765` y, en las herramientas de desarrollo del navegador 
 
 ### Tests
 
-Con el servidor arrancado, abre `http://localhost:8765/tests/`. Son 19 tests de la lógica sin interfaz (no tocan tus datos):
+Con el servidor arrancado, abre `http://localhost:8765/tests/`. Son 20 tests de la lógica sin interfaz (no tocan tus datos):
 
 - Fechas: cambios de mes y de hora, semana de lunes a domingo, validación, días con tilde.
 - Extracción de JSON desde texto de chat (con y sin bloque ```json).
-- Validación de planes: plan de ejemplo válido, errores típicos, rechazo de un export, sesiones referidas por nombre, la palabra "descanso" (día libre en la rutina frente a tipo de día en la dieta) y dieta sin `semana`.
+- Validación de planes: plan de ejemplo válido, conserva `tecnica` y `notas` de cada ejercicio, errores típicos, rechazo de un export, sesiones referidas por nombre, la palabra "descanso" (día libre en la rutina frente a tipo de día en la dieta) y dieta sin `semana`.
 - Resolución de plan por fecha (sustitución, `fechaFin`) y ciclos de varias semanas.
 - Estados de entreno (hecho, recuperado, parcial, no realizado, pendiente, programado).
 - Hitos recurrentes.
@@ -129,7 +129,7 @@ fitcoach/
 │   ├── claude-spec.js      Contrato con Claude (SPEC_TEXT), plan de ejemplo, mensaje inicial
 │   ├── dates.js            Fechas locales 'AAAA-MM-DD'
 │   ├── ui.js               html`` con escapado, iconos SVG, toasts, hojas inferiores, confirmaciones
-│   ├── widgets.js          Componentes compartidos: agua, detalle de día, medidas, fotos, hitos
+│   ├── widgets.js          Componentes compartidos: ejercicios de la rutina (chips, técnica, lista), agua, detalle de día, medidas, fotos, hitos
 │   ├── charts.js           Gráficas SVG
 │   ├── zip.js              ZIP sin dependencias (escritura "store"; lectura store/deflate)
 │   └── views/              Una vista por pantalla: render(el, ctx) → función de limpieza opcional

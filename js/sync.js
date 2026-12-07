@@ -38,6 +38,7 @@ function workoutEntry(w) {
       nombre: e.nombre,
       objetivo: fmtObjetivo(e.objetivo),
       series: e.sets.filter((s) => s.done).map(fmtSet),
+      esfuerzo: e.esfuerzo ?? undefined,
       notas: e.notas || undefined,
     })),
   };
@@ -148,7 +149,8 @@ export function buildProgress({ desde, hasta = today(), comentarios = '', photos
     leeme: 'Export de progreso de la app FitCoach. Lee "instruccionesParaClaude" para saber cómo analizarlo y en qué formato devolver un plan nuevo.',
     instruccionesParaClaude: SPEC_TEXT,
     periodo: { desde, hasta },
-    comentariosDelUsuario: comentarios || undefined,
+    // Siempre presente (null si el usuario no escribió nada), como promete SPEC_TEXT.
+    comentariosDelUsuario: comentarios || null,
     perfil: {
       nombre: p.nombre || undefined, sexo: p.sexo || undefined, edad: edad(p.nacimiento), alturaCm: p.alturaCm ?? null,
       objetivo: p.objetivo || undefined, pesoObjetivo: p.pesoObjetivo ?? null, grasaObjetivo: p.grasaObjetivo ?? null,

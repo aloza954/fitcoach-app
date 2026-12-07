@@ -251,7 +251,7 @@ export function newWorkoutFrom(sessionInfo, { scheduledDate = null, date = today
     planId: plan.id,
     sessionId: session.id,
     sessionName: session.nombre,
-    startedAt: new Date().toISOString(),
+    startedAt: null, // se fija al marcar la primera serie: abrir la sesión para consultarla no cuenta como tiempo
     notas: '',
     esfuerzo: null,
     duracionMin: null,
@@ -259,12 +259,13 @@ export function newWorkoutFrom(sessionInfo, { scheduledDate = null, date = today
       const last = lastPerformance(e.nombre, date);
       return {
         nombre: e.nombre,
-        objetivo: { series: e.series, reps: e.reps, descansoSeg: e.descansoSeg, peso: e.peso, rir: e.rir, tempo: e.tempo, notas: e.notas },
+        objetivo: { series: e.series, reps: e.reps, descansoSeg: e.descansoSeg, peso: e.peso, rir: e.rir, tempo: e.tempo, notas: e.notas, tecnica: e.tecnica, superserie: e.superserie },
         sets: Array.from({ length: e.series }, (_, i) => ({
           reps: null,
           peso: last?.sets[i]?.peso ?? last?.sets[last.sets.length - 1]?.peso ?? e.peso ?? null,
           done: false,
         })),
+        esfuerzo: null,
         notas: '',
       };
     }),

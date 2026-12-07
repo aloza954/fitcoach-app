@@ -13,7 +13,37 @@ export function statusChip(st) {
   return html`<span class="chip ${st}">${st === 'recovered' ? icon('redo', 13) : ''}${STATUS_LABEL[st] || st}</span>`;
 }
 
-export const HITO_ICON = { inicio: 'flag', fin: 'flag', fotos: 'camera', pesaje: 'scale', perimetros: 'ruler', revision: 'sparkles', otro: 'info' };
+// ---------- Ejercicios de la rutina ----------
+/** Chips con el objetivo de un ejercicio (series × reps, kg, descanso, RIR, tempo, superserie). */
+export function exerciseMeta(e) {
+  return html`<span class="chip">${e.series} × ${e.reps}</span>
+    ${e.peso != null ? html`<span class="chip">${e.peso} kg</span>` : ''}
+    ${e.descansoSeg ? html`<span class="chip">${icon('timer', 13)} ${e.descansoSeg >= 60 ? `${Math.floor(e.descansoSeg / 60)}:${String(e.descansoSeg % 60).padStart(2, '0')}` : `${e.descansoSeg} s`}</span>` : ''}
+    ${e.rir ? html`<span class="chip">RIR ${e.rir}</span>` : ''}
+    ${e.tempo ? html`<span class="chip">Tempo ${e.tempo}</span>` : ''}
+    ${e.superserie ? html`<span class="chip pending">Superserie ${e.superserie}</span>` : ''}`;
+}
+
+/** Consejos de técnica del entrenador, plegados tras un botón que los muestra y oculta. */
+export function techTip(text) {
+  if (!text) return '';
+  return html`<details class="tech"><summary>${icon('sparkles', 15)} Técnica</summary><p>${text}</p></details>`;
+}
+
+/** Notas y técnica de un ejercicio del plan (lo que el entrenador escribió para él). */
+export function exerciseNotes(e) {
+  return html`${e.notas ? html`<div class="small muted mt-s">${e.notas}</div>` : ''}${techTip(e.tecnica)}`;
+}
+
+/** Lista de solo lectura de una sesión: calentamiento, notas y ejercicios. No empieza ningún entreno. */
+export function exerciseList(ses) {
+  return html`${ses.calentamiento ? html`<p class="small muted mt">Calentamiento: ${ses.calentamiento}</p>` : ''}
+    ${ses.notas ? html`<p class="small muted mt-s">${ses.notas}</p>` : ''}
+    <div class="list mt-s">${ses.ejercicios.map((e) => html`<div class="list-item" style="display:block">
+      <div class="strong">${e.nombre}</div><div class="ex-meta">${exerciseMeta(e)}</div>${exerciseNotes(e)}</div>`)}</div>`;
+}
+
+export const HITO_ICON ={ inicio: 'flag', fin: 'flag', fotos: 'camera', pesaje: 'scale', perimetros: 'ruler', revision: 'sparkles', otro: 'info' };
 
 export function hitoRow(h, { showDate = false, deletable = false } = {}) {
   const tone = h.hecho ? 'ok' : h.tipo === 'fin' ? 'warn' : '';

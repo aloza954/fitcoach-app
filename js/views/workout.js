@@ -3,16 +3,7 @@ import { S, sessionOn, trainingStatus, pendingRecoveries, currentOrNextRutina } 
 import { weekOfCycle } from '../plans.js';
 import { html, icon } from '../ui.js';
 import { today, addDays, startOfWeek, WEEKDAY_LABELS, fmtShort, fmtLong, relative, diffDays, fmtDMY } from '../dates.js';
-import { statusChip, openDaySheet } from '../widgets.js';
-
-export function exerciseMeta(e) {
-  return html`<span class="chip">${e.series} × ${e.reps}</span>
-    ${e.peso != null ? html`<span class="chip">${e.peso} kg</span>` : ''}
-    ${e.descansoSeg ? html`<span class="chip">${icon('timer', 13)} ${e.descansoSeg >= 60 ? `${Math.floor(e.descansoSeg / 60)}:${String(e.descansoSeg % 60).padStart(2, '0')}` : `${e.descansoSeg} s`}</span>` : ''}
-    ${e.rir ? html`<span class="chip">RIR ${e.rir}</span>` : ''}
-    ${e.tempo ? html`<span class="chip">Tempo ${e.tempo}</span>` : ''}
-    ${e.superserie ? html`<span class="chip pending">Superserie ${e.superserie}</span>` : ''}`;
-}
+import { statusChip, openDaySheet, exerciseList } from '../widgets.js';
 
 function sessionDetails(plan, ses) {
   return html`<details class="card">
@@ -21,11 +12,7 @@ function sessionDetails(plan, ses) {
       <div class="grow"><div class="strong">${ses.nombre}</div><div class="small muted">${ses.ejercicios.length} ejercicios</div></div>
       ${icon('right', 20)}
     </summary>
-    ${ses.calentamiento ? html`<p class="small muted mt">Calentamiento: ${ses.calentamiento}</p>` : ''}
-    ${ses.notas ? html`<p class="small muted mt-s">${ses.notas}</p>` : ''}
-    <div class="list mt-s">${ses.ejercicios.map((e) => html`<div class="list-item" style="display:block">
-      <div class="strong">${e.nombre}</div><div class="ex-meta">${exerciseMeta(e)}</div>
-      ${e.notas ? html`<div class="small muted mt-s">${e.notas}</div>` : ''}</div>`)}</div>
+    ${exerciseList(ses)}
     <a class="btn ghost small block mt-s" href="#/sesion?extra=${encodeURIComponent(ses.id)}">${icon('plus', 16)} Hacerla hoy como extra</a>
   </details>`;
 }

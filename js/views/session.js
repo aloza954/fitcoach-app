@@ -10,7 +10,7 @@ import {
 } from '../store.js';
 import { html, icon, bar, toast, openSheet, confirmDialog, parseNum, vibrate, fmtNum } from '../ui.js';
 import { today, fmtLong, fmtShort, isValidISO } from '../dates.js';
-import { exerciseMeta } from './workout.js';
+import { exerciseMeta, exerciseNotes } from '../widgets.js';
 
 const clone = (o) => JSON.parse(JSON.stringify(o));
 
@@ -92,7 +92,7 @@ function exerciseCard(w, i) {
       <div class="grow"><h3>${e.nombre}</h3><div class="ex-meta">${exerciseMeta(o)}</div></div>
       <span class="chip ${complete ? 'done' : ''}">${doneCount}/${o.series || e.sets.length}</span>
     </div>
-    ${o.notas ? html`<div class="small muted mt-s">${o.notas}</div>` : ''}
+    ${exerciseNotes(o)}
     ${last ? html`<div class="last-perf">${icon('clock', 13)} Última vez (${fmtShort(last.date)}): ${last.sets.map((s) => `${s.reps ?? '?'}${s.peso != null ? `×${fmtNum(s.peso)}` : ''}`).join(' · ')}</div>` : ''}
     <div class="set-grid">
       <span class="h">#</span><span class="h">Reps</span><span class="h">Kg</span><span class="h"></span>
@@ -105,8 +105,12 @@ function exerciseCard(w, i) {
     <div class="row gap-s mt-s">
       <button class="btn small ghost" data-add-set="${i}">${icon('plus', 15)} Serie</button>
       ${e.sets.length > 1 ? html`<button class="btn small ghost" data-rm-set="${i}">${icon('minus', 15)} Serie</button>` : ''}
-      <input type="text" data-note="${i}" value="${e.notas || ''}" placeholder="Nota del ejercicio" style="min-height:36px;flex:1;font-size:13.5px">
+      <select data-rpe-ex="${i}" aria-label="Esfuerzo del ejercicio (1 a 10)" style="min-height:36px;font-size:13.5px;margin-left:auto">
+        <option value="" ${e.esfuerzo == null ? 'selected' : ''}>Esfuerzo</option>
+        ${Array.from({ length: 10 }, (_, k) => html`<option value="${k + 1}" ${e.esfuerzo === k + 1 ? 'selected' : ''}>Esfuerzo ${k + 1}/10</option>`)}
+      </select>
     </div>
+    <input type="text" data-note="${i}" value="${e.notas || ''}" placeholder="Nota (sensaciones, molestias, cambios…)" class="mt-s" style="min-height:36px;width:100%;font-size:13.5px">
   </div>`;
 }
 
@@ -135,7 +139,7 @@ export default {
       if (S.draft && !matchesDraft) {
         ctx.header('Entreno', { back: 'entreno' });
         el.innerHTML = String(html`<div class="card"><div class="strong">Tienes otro entreno a medias</div>
-          <p class="small muted mt-s">${S.draft.sessionName} · empezado el ${fmtLong(S.draft.startedAt.slice(0, 10))}</p>
+          <p class="small muted mt-s">${S.draft.sessionName}${S.draft.startedAt ? ` · empezado el ${fmtLong(S.draft.startedAt.slice(0, 10))}` : ''}</p>
           <div class="row gap mt"><a class="btn primary grow" href="#/sesion">Continuarlo</a><button class="btn ghost grow" data-discard>Descartarlo</button></div></div>`);
         el.querySelector('[data-discard]').onclick = async () => { await clearDraft(); ctx.refresh(); };
         return;
@@ -165,8 +169,8 @@ export default {
       return;
     }
 
+    // El borrador se guarda al primer cambio: abrir la sesión solo para consultarla no deja nada a medias.
     const persist = () => { if (mode === 'draft') saveDraft(w); };
-    if (mode === 'draft') await saveDraft(w);
 
     const sub = w.scheduledDate && w.scheduledDate !== t && mode === 'draft'
       ? `Recupera el del ${fmtShort(w.scheduledDate)}`
@@ -209,6 +213,7 @@ export default {
     const elapsedEl = el.querySelector('[data-elapsed]');
     const tickElapsed = () => {
       if (mode !== 'draft') { elapsedEl.textContent = w.duracionMin ? `${w.duracionMin} min` : ''; return; }
+      if (!w.startedAt) { elapsedEl.textContent = 'El tiempo empieza con la 1.ª serie'; return; }
       const min = Math.floor((Date.now() - new Date(w.startedAt)) / 60000);
       elapsedEl.textContent = `${min} min`;
     };
@@ -221,7 +226,9 @@ export default {
     };
     const rerenderEx = (i) => {
       const card = el.querySelector(`[data-ex-card="${i}"]`);
+      const techOpen = card.querySelector('details.tech')?.open;
       card.outerHTML = String(exerciseCard(w, i));
+      if (techOpen) el.querySelector(`[data-ex-card="${i}"] details.tech`).open = true; // no plegar la técnica al marcar series
     };
 
     // Delegación de eventos para toda la vista
@@ -233,6 +240,9 @@ export default {
         persist();
       } else if (tg.dataset.note !== undefined) {
         w.exercises[tg.dataset.note].notas = tg.value;
+        persist();
+      } else if (tg.dataset.rpeEx !== undefined) {
+        w.exercises[tg.dataset.rpeEx].esfuerzo = tg.value ? Number(tg.value) : null;
         persist();
       } else if (tg.hasAttribute('data-rpe')) {
         w.esfuerzo = Number(tg.value);
@@ -260,6 +270,7 @@ export default {
         const e = w.exercises[i];
         const s = e.sets[j];
         s.done = !s.done;
+        if (s.done && !w.startedAt && mode === 'draft') { w.startedAt = new Date().toISOString(); tickElapsed(); }
         if (s.done && s.reps == null) {
           const inp = el.querySelector(`input[data-f="reps"][data-ex="${i}"][data-set="${j}"]`);
           s.reps = parseNum(inp.placeholder) ?? defaultReps(e.objetivo?.reps);
@@ -313,7 +324,7 @@ export default {
         if (!ok) return;
       }
       if (mode === 'draft') {
-        w.duracionMin = Math.max(1, Math.round((Date.now() - new Date(w.startedAt)) / 60000));
+        w.duracionMin = w.startedAt ? Math.max(1, Math.round((Date.now() - new Date(w.startedAt)) / 60000)) : null;
         if (w.esfuerzo == null) w.esfuerzo = Number(el.querySelector('[data-rpe]').value);
       }
       const record = clone(w);
@@ -326,7 +337,7 @@ export default {
         body: html`<div class="center col gap" style="align-items:center">
           <div class="card-icon ok" style="width:64px;height:64px;border-radius:20px">${icon(comp >= 0.999 ? 'trophy' : 'check', 32)}</div>
           <div class="big">${Math.round(comp * 100)}%</div>
-          <div class="muted">${record.duracionMin} min · esfuerzo ${record.esfuerzo}/10</div></div>
+          <div class="muted">${record.duracionMin ? `${record.duracionMin} min · ` : ''}esfuerzo ${record.esfuerzo}/10</div></div>
           ${prs.length ? html`<div class="banner ok mt">${icon('trophy', 20)}<div class="grow"><b>¡Nuevos récords!</b><br>${prs.map((r) => `${r.nombre}: ${fmtNum(r.peso)} kg (antes ${fmtNum(r.anterior)})`).join(' · ')}</div></div>` : ''}
           <button class="btn primary block mt" data-close>Volver al inicio</button>`,
       });
