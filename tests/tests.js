@@ -129,6 +129,18 @@ await test('hitos recurrentes: expansión dentro del rango', () => {
   eq(P.expandRecurring(recs, '2026-11-20', '2026-12-01').map((h) => h.fecha), ['2026-11-23', '2026-11-30']);
   eq(P.expandRecurring([{ ...recs[0], hasta: '2026-11-10' }], '2026-11-01', '2026-11-30').map((h) => h.fecha), ['2026-11-02', '2026-11-09']);
 });
+await test('hitos: un pesaje diario no se da por hecho con el de ayer', () => {
+  const pesos = [{ date: '2026-12-08', peso: 80 }];
+  const [ayer, hoy] = P.expandRecurring([{ tipo: 'pesaje', titulo: 'Pesaje', cadaDias: 1, desde: '2026-12-01' }], '2026-12-08', '2026-12-09');
+  ok(P.hitoDone(ayer, pesos), 'el de ayer sí está hecho');
+  ok(!P.hitoDone(hoy, pesos), 'el de hoy no está hecho');
+  // En hitos espaciados se mantiene el margen de ±1 día
+  const [semanal] = P.expandRecurring([{ tipo: 'pesaje', titulo: 'Pesaje', cadaDias: 7, desde: '2026-12-09' }], '2026-12-09', '2026-12-09');
+  ok(P.hitoDone(semanal, pesos), 'semanal: pesarse un día antes cuenta');
+  ok(P.hitoDone({ fecha: '2026-12-09', tipo: 'pesaje' }, pesos), 'puntual: margen de ±1 día');
+  ok(!P.hitoDone({ fecha: '2026-12-09', tipo: 'pesaje' }, [{ date: '2026-12-08', perimetros: { cintura: 80 } }]), 'sin peso no cuenta');
+  ok(P.hitoDone({ fecha: '2026-12-09', tipo: 'fotos', cadaDias: 1 }, [], [{ date: '2026-12-09' }]), 'fotos del mismo día');
+});
 
 await test('ZIP: CRC32 conocido', () => {
   eq(crc32(new TextEncoder().encode('123456789')).toString(16), 'cbf43926');

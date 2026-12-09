@@ -34,7 +34,7 @@ export default {
       return;
     }
 
-    const rec = pendingRecoveries(14, t);
+    const rec = pendingRecoveries(undefined, t);
     const history = S.workouts.filter((w) => w.status !== 'missed').slice(-12).reverse();
     const cycle = plan.data.semanas.length > 1 && plan.fechaInicio <= t ? ` · ciclo ${weekOfCycle(plan, t) + 1}/${plan.data.semanas.length}` : '';
 
@@ -44,7 +44,7 @@ export default {
         ${rec.slice().reverse().map((r) => html`<div class="list-item"><div class="grow"><div>${r.session.nombre}</div>
           <div class="small muted">${fmtLong(r.date)} · ${relative(r.date, t)}</div></div>
           <a class="btn small primary" href="#/sesion?prog=${r.date}">Recuperar</a></div>`)}
-        <p class="tiny muted mt-s">Al recuperarlo, el día original queda marcado como recuperado y el export indicará cuándo lo hiciste.</p></div>` : ''}
+        <p class="tiny muted mt-s">Al recuperarlo, el día original queda marcado como recuperado y el export indicará cuándo lo hiciste. Pasados 7 días deja de aparecer aquí (sigue en rojo en el calendario).</p></div>` : ''}
 
       <div class="section-title">Esta semana${cycle}</div>
       <div class="card"><div class="list">${WEEKDAY_LABELS.map((l, i) => {

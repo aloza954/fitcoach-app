@@ -298,11 +298,26 @@ export function expandRecurring(recs, from, to) {
     let d = r.desde;
     if (d < from) d = addDays(d, Math.ceil(diffDays(d, from) / r.cadaDias) * r.cadaDias);
     while (d <= end) {
-      out.push({ fecha: d, tipo: r.tipo, titulo: r.titulo, recurrente: true });
+      out.push({ fecha: d, tipo: r.tipo, titulo: r.titulo, recurrente: true, cadaDias: r.cadaDias });
       d = addDays(d, r.cadaDias);
     }
   }
   return out;
+}
+
+/**
+ * ¿Se cumplió un hito de pesaje, perímetros o fotos?
+ * Se admite registrarlo un día antes o después, salvo en hitos que se repiten cada 1-2 días:
+ * ahí el margen haría que el registro de ayer contase también como el de hoy.
+ * measurements: [{date, peso, perimetros}], photos: [{date}]
+ */
+export function hitoDone(h, measurements = [], photos = []) {
+  const margin = h.cadaDias != null && h.cadaDias < 3 ? 0 : 1;
+  const near = (d) => Math.abs(diffDays(h.fecha, d)) <= margin;
+  if (h.tipo === 'pesaje') return measurements.some((m) => near(m.date) && m.peso != null);
+  if (h.tipo === 'perimetros') return measurements.some((m) => near(m.date) && m.perimetros && Object.values(m.perimetros).some((v) => v != null));
+  if (h.tipo === 'fotos') return photos.some((p) => near(p.date));
+  return false;
 }
 
 /**

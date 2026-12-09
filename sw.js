@@ -2,7 +2,7 @@
 // Estrategia "stale-while-revalidate": responde desde caché al instante y actualiza en segundo plano,
 // de modo que una nueva versión publicada se usa en el siguiente arranque.
 // Sube CACHE al publicar cambios grandes para forzar la limpieza de la caché anterior.
-const CACHE = 'fitcoach-v2';
+const CACHE = 'fitcoach-v3';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/app.js', 'js/db.js', 'js/dates.js', 'js/ui.js', 'js/zip.js', 'js/charts.js', 'js/plans.js',

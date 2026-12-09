@@ -1,9 +1,9 @@
 // Estado de la aplicación: carga todo en memoria al arrancar (los datos son pequeños;
 // las fotos son Blobs referenciados), y expone consultas síncronas y mutaciones que persisten en IndexedDB.
 import * as db from './db.js';
-import { today, addDays, range, diffDays } from './dates.js';
+import { today, addDays, range } from './dates.js';
 import {
-  planOn, scheduledSession, scheduledDiet, expandRecurring, computeStatus, tipoLabel,
+  planOn, scheduledSession, scheduledDiet, expandRecurring, computeStatus, tipoLabel, hitoDone,
 } from './plans.js';
 
 export const DEFAULT_SETTINGS = { aguaObjetivo: 2500, vasos: [250, 500, 750], tema: 'auto', sonido: true };
@@ -128,8 +128,11 @@ export function trainingStatus(date, ref = today()) {
   return computeStatus(true, date, logsScheduledFor(date), ref);
 }
 
+/** Días que un entreno no realizado sigue apareciendo como "por recuperar". Después se da por perdido. */
+export const RECOVERY_DAYS = 7;
+
 /** Sesiones no realizadas en los últimos `days` días (candidatas a recuperar). */
-export function pendingRecoveries(days = 7, ref = today()) {
+export function pendingRecoveries(days = RECOVERY_DAYS, ref = today()) {
   const out = [];
   for (let d = addDays(ref, -days); d < ref; d = addDays(d, 1)) {
     if (trainingStatus(d, ref) === 'missed') out.push({ date: d, ...sessionOn(d) });
@@ -377,14 +380,6 @@ export async function deletePhoto(id) {
 }
 
 // ---------- Hitos ----------
-function hitoDone(h) {
-  const near = (d) => Math.abs(diffDays(h.fecha, d)) <= 1;
-  if (h.tipo === 'pesaje') return S.measurements.some((m) => near(m.date) && m.peso != null);
-  if (h.tipo === 'perimetros') return S.measurements.some((m) => near(m.date) && m.perimetros && Object.values(m.perimetros).some((v) => v != null));
-  if (h.tipo === 'fotos') return S.photos.some((p) => near(p.date));
-  return false;
-}
-
 /** Hitos (puntuales, recurrentes y automáticos de inicio/fin de plan) entre dos fechas. */
 export function hitosBetween(from, to) {
   const list = [
@@ -401,7 +396,7 @@ export function hitosBetween(from, to) {
   for (const p of S.dietas) {
     if (p.fechaInicio >= from && p.fechaInicio <= to) list.push({ fecha: p.fechaInicio, tipo: 'inicio', titulo: `Inicio dieta: ${p.nombre}`, auto: true });
   }
-  return list.map((h) => ({ ...h, hecho: hitoDone(h) })).sort((a, b) => a.fecha.localeCompare(b.fecha));
+  return list.map((h) => ({ ...h, hecho: hitoDone(h, S.measurements, S.photos) })).sort((a, b) => a.fecha.localeCompare(b.fecha));
 }
 
 export async function addHito(h) {

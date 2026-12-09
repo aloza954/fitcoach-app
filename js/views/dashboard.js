@@ -25,12 +25,12 @@ function banners(t) {
     out.push(html`<div class="banner warn">${icon('timer', 20)}<div class="grow">Tienes <b>${S.draft.sessionName}</b> a medias.</div>
       <a class="btn small" href="#/sesion">Continuar</a></div>`);
   }
-  const rec = pendingRecoveries(7, t);
+  const rec = pendingRecoveries(undefined, t);
   if (rec.length) {
     const first = rec[rec.length - 1];
     out.push(html`<div class="banner bad">${icon('alert', 20)}<div class="grow">${rec.length === 1
       ? html`No hiciste <b>${first.session.nombre}</b> (${relative(first.date, t)}).`
-      : html`Tienes <b>${rec.length} entrenos</b> sin hacer esta semana.`}</div>
+      : html`Tienes <b>${rec.length} entrenos</b> sin hacer en los últimos 7 días.`}</div>
       <a class="btn small" href="#/sesion?prog=${first.date}">Recuperar</a></div>`);
   }
   const r = rutinaOn(t);
